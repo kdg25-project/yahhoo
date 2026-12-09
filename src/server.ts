@@ -1,10 +1,7 @@
 import { serve } from '@hono/node-server'
-import { Hono } from 'hono'
+import { createApp } from './server/app.js'
 
-const app = new Hono().basePath('/api')
-
-app.get('/health', (context) => context.json({ status: 'ok' }))
-app.notFound((context) => context.json({ error: 'Not Found' }, 404))
+const app = createApp()
 
 const port = 8787
 
