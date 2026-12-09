@@ -160,20 +160,23 @@ export class MdxArticleRepository implements ArticleRepository {
 }
 
 function parseMdxDocument(raw: string) {
-  const normalized = raw.replace(/\r\n/g, '\n')
-  if (!normalized.startsWith('---\n')) {
+  const lineEnding = raw.startsWith('---\r\n') ? '\r\n' : raw.startsWith('---\n') ? '\n' : undefined
+  if (!lineEnding) {
     throw new ArticleDataError('記事ファイルはYAML front matterで始める必要があります。')
   }
 
-  const closingDelimiter = normalized.indexOf('\n---\n', 4)
-  if (closingDelimiter === -1) {
+  const openingLength = 3 + lineEnding.length
+  const closingDelimiterPattern = /\r?\n---\r?\n/g
+  closingDelimiterPattern.lastIndex = openingLength
+  const closingDelimiter = closingDelimiterPattern.exec(raw)
+  if (!closingDelimiter || closingDelimiter.index < openingLength) {
     throw new ArticleDataError('記事ファイルのYAML front matterが閉じられていません。')
   }
 
   try {
     return {
-      metadata: YAML.parse(normalized.slice(4, closingDelimiter), { prettyErrors: true, strict: true, uniqueKeys: true }),
-      body: normalized.slice(closingDelimiter + 5),
+      metadata: YAML.parse(raw.slice(openingLength, closingDelimiter.index), { prettyErrors: true, strict: true, uniqueKeys: true }),
+      body: raw.slice(closingDelimiter.index + closingDelimiter[0].length),
     }
   } catch {
     throw new ArticleDataError('記事ファイルのYAML front matterを解析できません。')

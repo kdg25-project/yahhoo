@@ -70,6 +70,34 @@ test('article API persists validated MDX and only enables edits with its server 
   assert.equal((await detail.json()).article.body, draftArticle.body)
 })
 
+test('article API preserves CRLF article bodies through create, update, and later reads', async (context) => {
+  const { app, repository, directory } = await createFixture()
+  context.after(() => rm(directory, { recursive: true, force: true }))
+  const crlfArticle = { ...draftArticle, id: 'qa-crlf-fixture', body: '作成時の本文\r\n2行目です。\r\n' }
+  const headers = { authorization: 'Bearer test-editor-token', 'content-type': 'application/json' }
+
+  const created = await app.request('/api/articles', { method: 'POST', headers, body: JSON.stringify(crlfArticle) })
+  assert.equal(created.status, 201)
+  assert.equal((await created.json()).article.body, crlfArticle.body)
+  assert.equal((await repository.get(crlfArticle.id)).body, crlfArticle.body)
+  const createdDetail = await app.request(`/api/articles/${crlfArticle.id}`)
+  assert.equal((await createdDetail.json()).article.body, crlfArticle.body)
+
+  const updatedArticle = { ...crlfArticle, body: '更新時の本文\r\n改行を維持します。\r\n' }
+  const updated = await app.request(`/api/articles/${updatedArticle.id}`, { method: 'PUT', headers, body: JSON.stringify(updatedArticle) })
+  assert.equal(updated.status, 200)
+  assert.equal((await updated.json()).article.body, updatedArticle.body)
+  assert.equal((await repository.get(updatedArticle.id)).body, updatedArticle.body)
+  const updatedDetail = await app.request(`/api/articles/${updatedArticle.id}`)
+  assert.equal((await updatedDetail.json()).article.body, updatedArticle.body)
+
+  const rawPath = join(directory, `${updatedArticle.id}.mdx`)
+  const rawDocument = await readFile(rawPath, 'utf8')
+  await writeFile(rawPath, `---\r\n${rawDocument.slice(4)}`, 'utf8')
+  const mixedDelimiterDetail = await app.request(`/api/articles/${updatedArticle.id}`)
+  assert.equal((await mixedDelimiterDetail.json()).article.body, updatedArticle.body)
+})
+
 test('article API rejects malformed input and reports weather availability safely', async (context) => {
   const { app, repository, directory } = await createFixture()
   context.after(() => rm(directory, { recursive: true, force: true }))
