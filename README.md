@@ -28,6 +28,7 @@ npm run dev
 | `npm run dev` | フロントエンドと API を開発モードで起動 |
 | `npm run check` | TypeScript の型検査 |
 | `npm run build` | 型検査とフロントエンドの本番ビルド |
+| `npm test` | API、MDX 永続化、天気サービスのテスト |
 | `npm run preview` | ビルド済みフロントエンドを確認 |
 | `npm run api` | Hono API だけを起動 |
 
@@ -60,8 +61,56 @@ src/
 
 TanStack Router の Vite プラグインが `src/routeTree.gen.ts` を自動生成します。生成ファイルはリポジトリに含め、クリーンな環境でも型検査できるようにします。
 
-## 次に追加する機能
+## 記事データと API
 
-- 記事データの一覧・詳細表示
-- 7カテゴリの切り替えと検索
-- 山の天気、出典、公開日、ネタ記事ラベルの表示
+記事は `content/articles/<id>.mdx` に1記事ずつ保存します。別の永続ボリュームを使う場合は、サーバーだけに `YAHHOO_ARTICLES_DIR` を設定してください。
+
+現在の `content/articles` の21件と `/images/article-placeholder.png` は、画面・API確認のための開発用サンプルです。公開記事や安全情報として扱いません。
+
+MDX は YAML front matter と本文文字列を保存するための形式です。サーバーは MDX、JavaScript、JSX を評価しません。クライアントで本文を表示する際も、信頼できない HTML として扱い、Markdown を安全にエスケープまたはサニタイズしてください。
+
+```md
+---
+id: fuji-sunrise
+title: 朝の景色を計画する
+category: season
+publishedAt: '2026-12-09T09:00:00+09:00'
+thumbnail: /images/fuji-sunrise.jpg
+photoCredit: 撮影者名
+isSatire: false
+mountain:
+  name: 富士山
+  latitude: 35.3606
+  longitude: 138.7274
+  elevationMeters: 3776
+difficulty: intermediate
+durationMinutes: 420
+bestSeason: 7月〜9月
+author: 編集部
+source:
+  label: editorial
+tags: [日の出, 夏山]
+---
+
+本文は Markdown の文字列として保存します。
+```
+
+必須項目は `id`、`title`、`category`、`publishedAt`、`thumbnail`、`photoCredit`、`isSatire`、本文です。`id` は小文字の kebab-case で、ファイル名と一致させます。カテゴリは `condition`、`season`、`beginner`、`meal`、`gear`、`after-hike`、`rumor` です。
+
+`mountain` は山名だけでも登録できます。緯度と経度を登録すると天気 API を利用できます。`source.label` は `official`、`experience`、`editorial` のいずれかで、省略時は `editorial` です。`official` の記事には HTTPS の出典 URL が必要です。`isSafetyNotice: true` の記事は `official` を使います。
+
+| エンドポイント | 内容 |
+| --- | --- |
+| `GET /api/health` | API の稼働確認 |
+| `GET /api/categories` | 7カテゴリ |
+| `GET /api/articles?category=season&q=富士` | 記事一覧。本文は返しません |
+| `GET /api/articles/:id` | 記事詳細。本文を含みます |
+| `GET /api/articles/:id/weather` | 座標を持つ記事の天気。座標なしは `422`、天気提供元の利用不可は `503` |
+| `POST /api/articles` | 記事を作成 |
+| `PUT /api/articles/:id` | 記事を全体更新 |
+
+成功時のレスポンスは順に `{ categories }`、`{ articles }`、`{ article }`、`{ articleId, weather }` です。`POST` と `PUT` の JSON は、上記 front matter のフィールドに `body` 文字列を加えた形で送ります。天気レスポンスの `attribution.providerUrl` と `attribution.licenseUrl` は天気カードのそばに表示し、日時は `Asia/Tokyo` として扱います。
+
+エラー形式は `{ "error": { "code": "...", "message": "..." } }` です。`PUT` は記事の全項目を置き換える更新です。同一 Node プロセス内では書き込みを直列化し、最後に完了した更新が保存されます。本番では1つの書き込みインスタンスと共有の永続ボリュームを使ってください。
+
+記事の作成・更新は、サーバー環境変数 `YAHHOO_EDITOR_TOKEN` を設定し、`Authorization: Bearer <token>` を送った場合だけ有効です。トークンが未設定の環境では編集 API は `403 EDITOR_DISABLED` を返します。トークンや `.env` はクライアント側に置かず、コミットもしません。
