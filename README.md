@@ -21,6 +21,20 @@ npm run dev
 
 5173 がすでに使われている場合、Vite は別のポートを選びます。ターミナルに表示された Local URL を開いてください。
 
+## Cloudflare Workers での公開
+
+Workers Builds では、次の設定で Vite の `dist` を静的配信し、`/api` と `/api/*` だけを Hono Worker に渡します。存在しない画面 URL も SPA の `index.html` へ戻るため、記事詳細を直接開けます。
+
+```bash
+npm ci
+npm run build
+npx wrangler deploy
+```
+
+公開 Worker はビルド時に `content/articles` の MDX を検証して Worker コードへ埋め込みます。MDX や記事 JSON は `dist` に配置しません。公開 API は既存21件の記事、検索、カテゴリ、記事詳細、天気だけを提供します。`POST /api/articles` と `PUT /api/articles/:id` は、Worker の環境変数にトークンがあっても常に `403 EDITOR_DISABLED` です。
+
+公開ビルドではログイン・編集者画面を開けません。記事の投稿や更新を行うときは、ローカルで `npm run dev` を使い、Node の `YAHHOO_EDITOR_TOKEN` とローカル MDX を利用してください。
+
 ## 画面の使い方
 
 開発サーバーを起動したら、以下の URL で読者向け画面と編集画面を確認できます。
@@ -70,15 +84,14 @@ npm run build
 
 `npm run check` は型の整合性、`npm test` は記事フォーム・本文表示・APIなどの自動テスト、`npm run build` は本番用のフロントエンドを作れるかを確認します。続けて `npm run dev` を起動し、上記の画面URLで検索、保存、記事詳細、編集者ログインと投稿・更新の流れを確認してください。
 
-本番ビルドの確認は、別々のターミナルで以下を実行します。
+Cloudflare Worker と静的アセットをローカルで本番同様に確認する場合は、以下を実行します。
 
 ```bash
 npm run build
-npm run api
-npm run preview
+npx wrangler dev --local
 ```
 
-`npm run preview` は静的フロントエンドと `/api` の開発用プロキシを、`npm run api` は `http://localhost:8787` の API を提供します。プレビュー中のヘルスチェックは <http://localhost:4173/api/health> です。デプロイ時はフロントエンドから API の公開 URL を設定するか、リバースプロキシで `/api` を Hono に接続してください。
+Workers では `wrangler.jsonc` が Vite の `dist` と同一オリジンの `/api` を接続するため、別の API 公開 URL やリバースプロキシは不要です。ローカルで投稿・更新も確認したい場合は、`npm run dev` を使ってください。
 
 ## チームでの進め方
 
@@ -144,11 +157,11 @@ tags: [日の出, 夏山]
 | `GET /api/articles?category=season&q=富士` | 記事一覧。本文は返しません |
 | `GET /api/articles/:id` | 記事詳細。本文を含みます |
 | `GET /api/articles/:id/weather` | 座標を持つ記事の天気。座標なしは `422`、天気提供元の利用不可は `503` |
-| `POST /api/articles` | 記事を作成 |
-| `PUT /api/articles/:id` | 記事を全体更新 |
+| `POST /api/articles` | 記事を作成（ローカルのみ） |
+| `PUT /api/articles/:id` | 記事を全体更新（ローカルのみ） |
 
 成功時のレスポンスは順に `{ categories }`、`{ articles }`、`{ article }`、`{ articleId, weather }` です。`POST` と `PUT` の JSON は、上記 front matter のフィールドに `body` 文字列を加えた形で送ります。天気レスポンスの `attribution.providerUrl` と `attribution.licenseUrl` は天気カードのそばに表示し、日時は `Asia/Tokyo` として扱います。
 
-エラー形式は `{ "error": { "code": "...", "message": "..." } }` です。`PUT` は記事の全項目を置き換える更新です。同一 Node プロセス内では書き込みを直列化し、最後に完了した更新が保存されます。本番では1つの書き込みインスタンスと共有の永続ボリュームを使ってください。
+エラー形式は `{ "error": { "code": "...", "message": "..." } }` です。`PUT` は記事の全項目を置き換える更新です。同一 Node プロセス内では書き込みを直列化し、最後に完了した更新が保存されます。公開サイトには、変更した MDX を含めて再ビルド・デプロイした時点で反映されます。
 
-記事の作成・更新は、サーバー環境変数 `YAHHOO_EDITOR_TOKEN` を設定し、`Authorization: Bearer <token>` を送った場合だけ有効です。トークンが未設定の環境では編集 API は `403 EDITOR_DISABLED` を返します。トークンや `.env` はクライアント側に置かず、コミットもしません。
+ローカルの Node サーバーでは、環境変数 `YAHHOO_EDITOR_TOKEN` を設定し、`Authorization: Bearer <token>` を送った場合だけ記事を作成・更新できます。トークン未設定のローカル環境と公開 Worker では、編集 API は `403 EDITOR_DISABLED` を返します。トークンや `.env` はクライアント側に置かず、コミットもしません。
