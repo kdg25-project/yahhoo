@@ -81,6 +81,37 @@ test('coalesces in-flight requests and caches successful forecasts', async () =>
   assert.equal(calls, 1)
 })
 
+test('does not share pending requests when request coalescing is disabled, while retaining successful forecasts', async () => {
+  let calls = 0
+  let rejectFirstRequest: ((reason?: unknown) => void) | undefined
+  const getForecast = createWeatherService({
+    coalesceInFlight: false,
+    fetch: async () => {
+      calls += 1
+      if (calls === 1) {
+        return new Promise<Response>((_resolve, reject) => {
+          rejectFirstRequest = reject
+        })
+      }
+      return Response.json(samplePayload)
+    },
+  })
+  const location = { latitude: 42.987698, longitude: 141.21841, elevationMeters: 531 }
+
+  const abandonedRequest = getForecast(location)
+  const followingForecast = await getForecast(location)
+
+  assert.equal(calls, 2)
+  rejectFirstRequest?.(new Error('request ended'))
+  await assert.rejects(
+    abandonedRequest,
+    (error: unknown) => error instanceof WeatherUnavailableError && error.reason === 'unavailable',
+  )
+
+  assert.equal(await getForecast(location), followingForecast)
+  assert.equal(calls, 2)
+})
+
 test('returns safe typed failures for invalid locations and malformed provider responses', async () => {
   const getForecast = createWeatherService({ fetch: async () => Response.json({}) })
 
