@@ -31,7 +31,7 @@ npm run build
 npx wrangler deploy
 ```
 
-公開 Worker はビルド時に `content/articles` の MDX を検証して Worker コードへ埋め込みます。MDX や記事 JSON は `dist` に配置しません。公開 API は既存21件の記事、検索、カテゴリ、記事詳細、天気だけを提供します。`POST /api/articles` と `PUT /api/articles/:id` は、Worker の環境変数にトークンがあっても常に `403 EDITOR_DISABLED` です。
+公開 Worker はビルド時に `content/articles` の MDX を検証して Worker コードへ埋め込みます。MDX や記事 JSON は `dist` に配置しません。公開 API は記事一覧、検索、カテゴリ、記事詳細、天気だけを提供します。`POST /api/articles` と `PUT /api/articles/:id` は、Worker の環境変数にトークンがあっても常に `403 EDITOR_DISABLED` です。
 
 公開ビルドではログイン・編集者画面を開けません。記事の投稿や更新を行うときは、ローカルで `npm run dev` を使い、Node の `YAHHOO_EDITOR_TOKEN` とローカル MDX を利用してください。
 
@@ -56,7 +56,9 @@ npx wrangler deploy
 
 開発用サンプル記事は、記事ごとに用意したローカル SVG イラストを表示します。記事の `thumbnail` に実画像の URL またはサイト内パスを設定すると、その画像を優先して表示します。画像を取得できない場合はイラストへ戻ります。実画像には `photoCredit` を登録してください。
 
-検索画面で「一覧」と「地図」を切り替えても検索条件は保持されます。地図には緯度・経度のある記事だけが表示され、同じ地点の記事は1つのピンにまとまります。背景地図は[国土地理院の地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)を利用します。
+記事のタイトル、山名、タグを検索できます。山の読み仮名や都道府県名をタグに入れると、「ようていざん」「ヨウテイザン」「北海道」などでも探せます。「一覧」と「地図」を切り替えても検索条件は保持されます。
+
+地図には緯度・経度のある記事だけが表示され、同じ地点の記事は1つのピンにまとまります。広域表示では近くの山が丸い数字にまとまり、選ぶとその範囲を拡大します。地図の下で山名を選ぶこともできます。背景地図は[国土地理院の地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)を利用します。
 
 記事末尾の「やっほー！」を押すと山からこだまが返ります。記事ごとに「山頂からひとこと」を指定するには、本文に `> 山頂からひとこと 今日の一枚、どの景色を選びますか？` のように独立した段落を入れてください。
 
@@ -121,7 +123,9 @@ TanStack Router の Vite プラグインが `src/routeTree.gen.ts` を自動生�
 
 記事は `content/articles/<id>.mdx` に1記事ずつ保存します。別の永続ボリュームを使う場合は、サーバーだけに `YAHHOO_ARTICLES_DIR` を設定してください。
 
-現在の `content/articles` の21件と `/images/article-placeholder.png` は、画面・API確認のための開発用サンプルです。公開記事や安全情報として扱いません。
+現在の `content/articles` には7カテゴリ、合計200件のサンプル記事があります。このうち121件は地図上の118地点から探せます。サンプル記事は登山道の現況や安全情報として扱いません。
+
+全国の山を取り上げた `peak-*.mdx` の108件は、[国土地理院「日本の主な山岳標高」](https://www.gsi.go.jp/kihonjohochousa/kihonjohochousa41139.html)の2026年3月31日版CSVをもとに山名、位置、標高を記載しています。ファイル名の数字は同版CSVの連番です。地図のピンは山頂などの位置を示します。
 
 MDX は YAML front matter と本文文字列を保存するための形式です。サーバーは MDX、JavaScript、JSX を評価しません。クライアントで本文を表示する際も、信頼できない HTML として扱い、Markdown を安全にエスケープまたはサニタイズしてください。
 
