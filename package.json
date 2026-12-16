@@ -7,6 +7,10 @@
     "node": ">=24.0.0"
   },
   "scripts": {
+    "generate:articles": "tsx scripts/generate-bundled-articles.ts",
+    "prebuild": "npm run generate:articles",
+    "precheck": "npm run generate:articles",
+    "pretest": "npm run generate:articles",
     "dev": "concurrently -k -n client,api -c cyan,green \"npm:dev:client\" \"npm:dev:api\"",
     "dev:client": "vite",
     "dev:api": "tsx watch src/server.ts",
@@ -34,6 +38,7 @@
     "concurrently": "^10.1.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.2",
+    "wrangler": "4.173.1"
   }
 }

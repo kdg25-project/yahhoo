@@ -12,18 +12,22 @@ import {
   type ArticleInput,
   type ArticleSummary,
 } from './article-schema.js'
+import {
+  ArticleConflictError,
+  ArticleDataError,
+  ArticleNotFoundError,
+  InvalidArticleIdError,
+  toArticleSummaries,
+  type ArticleRepository,
+} from './article-store.js'
 
-export class ArticleNotFoundError extends Error {}
-export class ArticleConflictError extends Error {}
-export class InvalidArticleIdError extends Error {}
-export class ArticleDataError extends Error {}
-
-export interface ArticleRepository {
-  list(filters?: { category?: string; query?: string }): Promise<ArticleSummary[]>
-  get(id: string): Promise<Article>
-  create(article: ArticleInput): Promise<Article>
-  replace(id: string, article: ArticleInput): Promise<Article>
-}
+export {
+  ArticleConflictError,
+  ArticleDataError,
+  ArticleNotFoundError,
+  InvalidArticleIdError,
+  type ArticleRepository,
+} from './article-store.js'
 
 export class MdxArticleRepository implements ArticleRepository {
   private writeQueue = Promise.resolve()
@@ -31,15 +35,13 @@ export class MdxArticleRepository implements ArticleRepository {
   constructor(private readonly articlesDirectory = process.env.YAHHOO_ARTICLES_DIR ?? 'content/articles') {}
 
   async list(filters: { category?: string; query?: string } = {}): Promise<ArticleSummary[]> {
-    const files = await this.findMdxFiles()
-    const articles = await Promise.all(files.map((file) => this.readArticleFile(file)))
-    const normalizedQuery = filters.query?.trim().toLocaleLowerCase('ja-JP')
+    return toArticleSummaries(await this.readAll(), filters)
+  }
 
-    return articles
-      .filter((article) => !filters.category || article.category === filters.category)
-      .filter((article) => !normalizedQuery || this.matchesQuery(article, normalizedQuery))
-      .map(({ body: _body, ...summary }) => summary)
-      .sort((left, right) => Date.parse(right.publishedAt) - Date.parse(left.publishedAt) || left.id.localeCompare(right.id))
+  /** Reads and validates every MDX document. Used by the Worker build bundle. */
+  async readAll(): Promise<Article[]> {
+    const files = await this.findMdxFiles()
+    return Promise.all(files.map((file) => this.readArticleFile(file)))
   }
 
   async get(id: string): Promise<Article> {
@@ -131,11 +133,6 @@ export class MdxArticleRepository implements ArticleRepository {
       await unlink(temporaryPath).catch(() => undefined)
       throw caught
     }
-  }
-
-  private matchesQuery(article: Article, query: string) {
-    return article.title.toLocaleLowerCase('ja-JP').includes(query)
-      || article.mountain?.name.toLocaleLowerCase('ja-JP').includes(query)
   }
 
   private async pathExists(path: string) {

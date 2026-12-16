@@ -1,8 +1,19 @@
-import { Link, Outlet, createRootRoute, useRouterState } from '@tanstack/react-router'
+import { Link, Outlet, createRootRoute, redirect, useRouterState } from '@tanstack/react-router'
 
 import { getSeason, type Season } from '../shell/season'
 
 export const Route = createRootRoute({
+  beforeLoad: ({ location }) => {
+    const pathname = location.pathname.toLowerCase()
+    const isEditorRoute = pathname === '/login'
+      || pathname === '/login/'
+      || pathname === '/admin'
+      || pathname.startsWith('/admin/')
+
+    if (import.meta.env.PROD && isEditorRoute) {
+      throw redirect({ to: '/', replace: true })
+    }
+  },
   component: RootLayout,
   notFoundComponent: NotFound,
   validateSearch: (search: Record<string, unknown>): { season?: string } => (
@@ -52,9 +63,15 @@ function SiteHeader({ pathname, season }: { pathname: string, season: Season }) 
       <Link to="/" search={{ season }} className="brand" aria-label="やっほー！ ホームへ">
         やっほー！
       </Link>
-      <Link to="/login" search={{ season }} className="header-menu" aria-label="編集者ログイン">
-        <img src="/illustrations/header-contour.svg" width="84" height="30" alt="" />
-      </Link>
+      {import.meta.env.PROD ? (
+        <span className="header-menu" aria-hidden="true">
+          <img src="/illustrations/header-contour.svg" width="84" height="30" alt="" />
+        </span>
+      ) : (
+        <Link to="/login" search={{ season }} className="header-menu" aria-label="編集者ログイン">
+          <img src="/illustrations/header-contour.svg" width="84" height="30" alt="" />
+        </Link>
+      )}
     </header>
   )
 }
