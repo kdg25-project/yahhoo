@@ -10,13 +10,38 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BookmarksRouteImport } from './routes/bookmarks'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminNewRouteImport } from './routes/admin/new'
 import { Route as ArticlesIndexRouteImport } from './routes/articles/index'
 import { Route as ArticlesArticleIdRouteImport } from './routes/articles/$articleId'
 import { Route as CategoriesCategoryIdRouteImport } from './routes/categories/$categoryId'
+import { Route as AdminEditArticleIdRouteImport } from './routes/admin/edit/$articleId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BookmarksRoute = BookmarksRouteImport.update({
+  id: '/bookmarks',
+  path: '/bookmarks',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminNewRoute = AdminNewRouteImport.update({
+  id: '/admin/new',
+  path: '/admin/new',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArticlesIndexRoute = ArticlesIndexRouteImport.update({
@@ -34,45 +59,92 @@ const CategoriesCategoryIdRoute = CategoriesCategoryIdRouteImport.update({
   path: '/categories/$categoryId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminEditArticleIdRoute = AdminEditArticleIdRouteImport.update({
+  id: '/admin/edit/$articleId',
+  path: '/admin/edit/$articleId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/bookmarks': typeof BookmarksRoute
+  '/login': typeof LoginRoute
+  '/admin/new': typeof AdminNewRoute
   '/articles/$articleId': typeof ArticlesArticleIdRoute
   '/categories/$categoryId': typeof CategoriesCategoryIdRoute
+  '/admin/': typeof AdminIndexRoute
   '/articles/': typeof ArticlesIndexRoute
+  '/admin/edit/$articleId': typeof AdminEditArticleIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/bookmarks': typeof BookmarksRoute
+  '/login': typeof LoginRoute
+  '/admin/new': typeof AdminNewRoute
   '/articles/$articleId': typeof ArticlesArticleIdRoute
   '/categories/$categoryId': typeof CategoriesCategoryIdRoute
+  '/admin': typeof AdminIndexRoute
   '/articles': typeof ArticlesIndexRoute
+  '/admin/edit/$articleId': typeof AdminEditArticleIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/bookmarks': typeof BookmarksRoute
+  '/login': typeof LoginRoute
+  '/admin/new': typeof AdminNewRoute
   '/articles/$articleId': typeof ArticlesArticleIdRoute
   '/categories/$categoryId': typeof CategoriesCategoryIdRoute
+  '/admin/': typeof AdminIndexRoute
   '/articles/': typeof ArticlesIndexRoute
+  '/admin/edit/$articleId': typeof AdminEditArticleIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/articles/$articleId' | '/categories/$categoryId' | '/articles/'
+    | '/'
+    | '/bookmarks'
+    | '/login'
+    | '/admin/new'
+    | '/articles/$articleId'
+    | '/categories/$categoryId'
+    | '/admin/'
+    | '/articles/'
+    | '/admin/edit/$articleId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/articles/$articleId' | '/categories/$categoryId' | '/articles'
+  to:
+    | '/'
+    | '/bookmarks'
+    | '/login'
+    | '/admin/new'
+    | '/articles/$articleId'
+    | '/categories/$categoryId'
+    | '/admin'
+    | '/articles'
+    | '/admin/edit/$articleId'
   id:
     | '__root__'
     | '/'
+    | '/bookmarks'
+    | '/login'
+    | '/admin/new'
     | '/articles/$articleId'
     | '/categories/$categoryId'
+    | '/admin/'
     | '/articles/'
+    | '/admin/edit/$articleId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BookmarksRoute: typeof BookmarksRoute
+  LoginRoute: typeof LoginRoute
+  AdminNewRoute: typeof AdminNewRoute
   ArticlesArticleIdRoute: typeof ArticlesArticleIdRoute
   CategoriesCategoryIdRoute: typeof CategoriesCategoryIdRoute
+  AdminIndexRoute: typeof AdminIndexRoute
   ArticlesIndexRoute: typeof ArticlesIndexRoute
+  AdminEditArticleIdRoute: typeof AdminEditArticleIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +154,34 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bookmarks': {
+      id: '/bookmarks'
+      path: '/bookmarks'
+      fullPath: '/bookmarks'
+      preLoaderRoute: typeof BookmarksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/new': {
+      id: '/admin/new'
+      path: '/admin/new'
+      fullPath: '/admin/new'
+      preLoaderRoute: typeof AdminNewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/articles/': {
@@ -105,14 +205,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CategoriesCategoryIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/edit/$articleId': {
+      id: '/admin/edit/$articleId'
+      path: '/admin/edit/$articleId'
+      fullPath: '/admin/edit/$articleId'
+      preLoaderRoute: typeof AdminEditArticleIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BookmarksRoute: BookmarksRoute,
+  LoginRoute: LoginRoute,
+  AdminNewRoute: AdminNewRoute,
   ArticlesArticleIdRoute: ArticlesArticleIdRoute,
   CategoriesCategoryIdRoute: CategoriesCategoryIdRoute,
+  AdminIndexRoute: AdminIndexRoute,
   ArticlesIndexRoute: ArticlesIndexRoute,
+  AdminEditArticleIdRoute: AdminEditArticleIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
