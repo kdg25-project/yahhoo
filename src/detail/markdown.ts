@@ -40,3 +40,19 @@ export function markdownInlineParts(value: string): InlinePart[] {
   if (cursor < value.length) result.push({ type: 'text', value: value.slice(cursor) })
   return result.length ? result : [{ type: 'text', value }]
 }
+
+export function extractSummitNote(blocks: readonly MarkdownBlock[]) {
+  let note: string | undefined
+  const content: MarkdownBlock[] = []
+
+  for (const block of blocks) {
+    if (!note && block.type === 'quote' && /^山頂からひとこと(?:\s|$)/.test(block.value)) {
+      const value = block.value.replace(/^山頂からひとこと\s*/, '').trim()
+      if (value) note = value
+      continue
+    }
+    content.push(block)
+  }
+
+  return { note, content }
+}

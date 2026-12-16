@@ -1,10 +1,11 @@
-import { useState, type SyntheticEvent } from 'react'
+import { useEffect, useState, type SyntheticEvent } from 'react'
 
 import type { ArticleSummary } from '../server/article-schema.js'
 
 type ArticleImageProps = {
   article: Pick<ArticleSummary, 'id' | 'thumbnail' | 'category'>
   className?: string
+  onIllustrationChange?: (usesIllustration: boolean) => void
 }
 
 type Scene = {
@@ -146,11 +147,16 @@ function isPlaceholder(url: string) {
  * local ID-specific SVG. The illustration keeps sample articles distinct
  * without adding network dependencies or treating a placeholder as a photo.
  */
-export function ArticleImage({ article, className }: ArticleImageProps) {
+export function ArticleImage({ article, className, onIllustrationChange }: ArticleImageProps) {
   const fallback = illustrationFor(article)
   const candidate = isPlaceholder(article.thumbnail) ? fallback : article.thumbnail
   const [failedSource, setFailedSource] = useState<string | null>(null)
   const source = failedSource === candidate ? fallback : candidate
+  const usesIllustration = source === fallback
+
+  useEffect(() => {
+    onIllustrationChange?.(usesIllustration)
+  }, [onIllustrationChange, usesIllustration])
 
   function handleError(event: SyntheticEvent<HTMLImageElement>) {
     if (source !== fallback) setFailedSource(candidate)

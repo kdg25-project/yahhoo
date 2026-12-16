@@ -9,8 +9,11 @@
 .detail-credit, .detail-meta { color: var(--muted, #52657a); font-size: 10px; line-height: 1.5; }
 .detail-category { justify-self: start; padding: 4px 10px; border-radius: 6px; color: var(--accent, #526c7c); background: var(--accent-soft, #eff5fa); font-size: 11px; text-decoration: none; }
 .detail-content h1 { margin: 0; font-family: 'Zen Maru Gothic', sans-serif; font-size: 24px; line-height: 1.4; letter-spacing: .01em; }
-.detail-source { display: flex; gap: 6px; align-items: center; margin: 0; color: var(--muted, #52657a); font-size: 12px; }
-.detail-source > :first-child { padding: 1px 6px; border: 1px solid var(--line, #e1eaf2); border-radius: 5px; font-size: 10px; }
+.detail-source { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; color: var(--muted, #52657a); font-size: 12px; }
+.detail-source__label { padding: 2px 7px; border: 1px solid var(--line, #e1eaf2); border-radius: 5px; font-size: 10px; font-weight: 700; letter-spacing: .04em; }
+.detail-source--official .detail-source__label { color: #fff; border-color: #9e3d2f; background: #a94436; box-shadow: 0 2px 0 rgb(93 30 21 / 14%); }
+.detail-source--experience .detail-source__label { color: #765527; border-color: #d5b56b; background: #fff5d9; }
+.detail-source--editorial .detail-source__label { color: var(--accent, #526c7c); background: var(--accent-soft, #eff5fa); }
 .detail-source a { color: inherit; }
 .detail-meta { margin: 0; }
 .detail-safety, .detail-satire { margin: 0; padding: 9px 11px; border-radius: 8px; font-size: 12px; line-height: 1.6; }
@@ -28,7 +31,7 @@
 .detail-body-image img { width: 100%; border-radius: 10px; aspect-ratio: 348 / 213; object-fit: cover; background: var(--accent-soft, #eff5fa); }
 .detail-body-image figcaption { color: var(--muted, #52657a); font-size: 10px; line-height: 1.5; }
 .detail-weather { display: grid; gap: 7px; padding: 16px; border-radius: 12px; color: var(--text, #28394c); background: var(--accent-soft, #eff5fa); }
-.detail-weather h2, .detail-note h2 { margin: 0; font-family: 'Zen Maru Gothic', sans-serif; font-size: 16px; }
+.detail-weather h2 { margin: 0; font-family: 'Zen Maru Gothic', sans-serif; font-size: 16px; }
 .detail-weather p { margin: 0; font-size: 12px; line-height: 1.6; }
 .detail-weather-current { font-size: 21px !important; font-weight: 700; }
 .detail-weather-current span { font-size: 26px; margin-right: 5px; }
@@ -38,8 +41,8 @@
 .detail-weather-links { display: flex; gap: 12px; }
 .detail-weather button { padding: 0; border: 0; background: transparent; text-decoration: underline; cursor: pointer; }
 .detail-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; color: var(--muted, #52657a); font-size: 11px; }
-.detail-note { display: grid; gap: 8px; padding: 16px; border-radius: 12px; background: var(--accent-soft, #eff5fa); }
-.detail-note p { margin: 0; font-size: 12px; line-height: 1.7; }
+.detail-quote { margin: 0; padding: 12px 14px; color: var(--muted, #52657a); border-left: 3px solid var(--accent, #607885); background: var(--accent-soft, #eff5fa); }
+.detail-quote p { margin: 0; font-size: 12px; line-height: 1.7; }
 .detail-related { display: grid; gap: 6px; }
 .detail-related h2 { margin: 0; font-family: 'Zen Maru Gothic', sans-serif; font-size: 16px; }
 .detail-related p { margin: 0; color: var(--muted, #52657a); font-size: 11px; }
