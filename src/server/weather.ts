@@ -63,6 +63,12 @@ type WeatherServiceOptions = {
   now?: () => Date
   cacheTtlMs?: number
   timeoutMs?: number
+  /**
+   * Keep this disabled for long-lived Worker module state. A pending promise
+   * belongs to the request that created it and cannot safely be awaited by a
+   * later Worker request.
+   */
+  coalesceInFlight?: boolean
 }
 
 type OpenMeteoResponse = {
@@ -98,6 +104,7 @@ export function createWeatherService(options: WeatherServiceOptions = {}) {
   const now = options.now ?? (() => new Date())
   const cacheTtlMs = options.cacheTtlMs ?? 5 * 60 * 1000
   const timeoutMs = options.timeoutMs ?? 5_000
+  const coalesceInFlight = options.coalesceInFlight ?? true
   const cache = new Map<string, CachedForecast>()
   const pending = new Map<string, Promise<WeatherForecast>>()
 
@@ -113,9 +120,11 @@ export function createWeatherService(options: WeatherServiceOptions = {}) {
       cache.delete(key)
     }
 
-    const existingRequest = pending.get(key)
-    if (existingRequest) {
-      return existingRequest
+    if (coalesceInFlight) {
+      const existingRequest = pending.get(key)
+      if (existingRequest) {
+        return existingRequest
+      }
     }
 
     const request = fetchForecast(location, fetchImplementation, now, timeoutMs)
@@ -130,9 +139,15 @@ export function createWeatherService(options: WeatherServiceOptions = {}) {
         cache.set(key, { forecast, expiresAt: now().getTime() + cacheTtlMs })
         return forecast
       })
-      .finally(() => pending.delete(key))
+      .finally(() => {
+        if (coalesceInFlight) {
+          pending.delete(key)
+        }
+      })
 
-    pending.set(key, request)
+    if (coalesceInFlight) {
+      pending.set(key, request)
+    }
     return request
   }
 }
