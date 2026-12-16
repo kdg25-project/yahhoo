@@ -17,7 +17,7 @@ export function toArticleSummaries(
   articles: readonly Article[],
   filters: { category?: string; query?: string } = {},
 ): ArticleSummary[] {
-  const normalizedQuery = filters.query?.trim().toLocaleLowerCase('ja-JP')
+  const normalizedQuery = normalizeSearchText(filters.query ?? '')
   return articles
     .filter((article) => !filters.category || article.category === filters.category)
     .filter((article) => !normalizedQuery || matchesQuery(article, normalizedQuery))
@@ -26,6 +26,17 @@ export function toArticleSummaries(
 }
 
 function matchesQuery(article: Article, query: string) {
-  return article.title.toLocaleLowerCase('ja-JP').includes(query)
-    || article.mountain?.name.toLocaleLowerCase('ja-JP').includes(query)
+  return [article.title, article.mountain?.name, ...(article.tags ?? [])]
+    .filter((value): value is string => Boolean(value))
+    .some((value) => normalizeSearchText(value).includes(query))
+}
+
+function normalizeSearchText(value: string) {
+  return value
+    .normalize('NFKC')
+    .toLocaleLowerCase('ja-JP')
+    .replace(/[\u30a1-\u30f6]/g, (character) => String.fromCharCode(character.charCodeAt(0) - 0x60))
+    .replace(/[\u3095\u3096]/g, (character) => character === 'ゕ' ? 'か' : 'け')
+    .replaceAll('峯', '峰')
+    .trim()
 }
