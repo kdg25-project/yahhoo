@@ -1,14 +1,18 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { categories, getCategoryLabel } from '../../lib/categories'
 import { ArticleCard, isSampleArticle } from '../../reader/ArticleCard'
 import { useArticles } from '../../reader/api'
 import '../../reader/reader.css'
 
+const ArticleMap = lazy(async () => ({ default: (await import('../../reader/ArticleMap')).ArticleMap }))
+
+type ReaderView = 'list' | 'map'
+
 export const Route = createFileRoute('/articles/')({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { q?: string; category?: string; official?: boolean } => ({
+  ): { q?: string; category?: string; official?: boolean; view?: ReaderView } => ({
     q: typeof search.q === 'string' && search.q ? search.q.slice(0, 100) : undefined,
     category:
       typeof search.category === 'string' && categories.some((item) => item.id === search.category)
@@ -16,12 +20,13 @@ export const Route = createFileRoute('/articles/')({
         : undefined,
     official:
       search.official === '1' || search.official === 'true' || search.official === true ? true : undefined,
+    view: search.view === 'map' ? 'map' : undefined,
   }),
   component: ArticlesPage,
 })
 
 function ArticlesPage() {
-  const { q = '', category = '', official = false } = Route.useSearch()
+  const { q = '', category = '', official = false, view } = Route.useSearch()
   const navigate = Route.useNavigate()
   const [query, setQuery] = useState(q)
   const officialOnly = official
@@ -30,23 +35,25 @@ function ArticlesPage() {
     ? articles.filter((article) => article.source.label === 'official')
     : articles
   const hasSampleArticles = visibleArticles.some(isSampleArticle)
+  const activeView: ReaderView = view === 'map' ? 'map' : 'list'
 
   useEffect(() => setQuery(q), [q])
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     void navigate({
-      search: (previous) => ({ ...previous, q: query.trim(), category, official: officialOnly }),
+      search: (previous) => ({ ...previous, q: query.trim(), category, official: officialOnly, view }),
     })
   }
 
-  function updateFilters(next: { q?: string; category?: string; official?: boolean }) {
+  function updateFilters(next: { q?: string; category?: string; official?: boolean; view?: ReaderView }) {
     void navigate({
       search: (previous) => ({
         ...previous,
         q: next.q ?? q,
         category: next.category ?? category,
         official: next.official ?? officialOnly,
+        view: next.view ?? activeView,
       }),
     })
   }
@@ -116,6 +123,22 @@ function ArticlesPage() {
           <span>{loading ? '' : `${visibleArticles.length}件`}</span>
           {hasSampleArticles && <small className="reader-section-meta">サンプル記事</small>}
         </h2>
+        <div className="reader-view-switch" aria-label="記事の表示方法">
+          <button
+            type="button"
+            aria-pressed={activeView === 'list'}
+            onClick={() => updateFilters({ view: 'list' })}
+          >
+            一覧
+          </button>
+          <button
+            type="button"
+            aria-pressed={activeView === 'map'}
+            onClick={() => updateFilters({ view: 'map' })}
+          >
+            地図
+          </button>
+        </div>
         {loading && (
           <div className="reader-notice">
             <p>記事を読み込んでいます。</p>
@@ -139,7 +162,20 @@ function ArticlesPage() {
             <p>{q ? `「${q}」に合う記事はありません。` : '条件を変えて探してください。'}</p>
           </div>
         )}
-        {!loading && !error && visibleArticles.length > 0 && (
+        {!loading && !error && visibleArticles.length > 0 && activeView === 'map' && (
+          <Suspense fallback={<div className="reader-notice"><p>地図を準備しています。</p></div>}>
+            <ArticleMap
+              articles={visibleArticles}
+              search={{
+                q: q || undefined,
+                category: category || undefined,
+                official: officialOnly || undefined,
+                view: 'map',
+              }}
+            />
+          </Suspense>
+        )}
+        {!loading && !error && visibleArticles.length > 0 && activeView === 'list' && (
           <div className="article-list">
             {visibleArticles.map((article) => (
               <ArticleCard key={article.id} article={article} />

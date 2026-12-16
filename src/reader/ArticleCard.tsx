@@ -21,7 +21,7 @@ export function ArticleCard({ article }: { article: ArticleSummary }) {
   const { active: reacted, toggle: toggleReaction } = useReaction(article.id)
   const saved = ids.includes(article.id)
   const sourceLabel =
-    article.source.label === 'official' ? '公式' : article.source.label === 'experience' ? '体験談' : '編集部'
+    article.source.label === 'official' ? '公式情報' : article.source.label === 'experience' ? '体験談' : '編集部'
 
   return (
     <article className="article-card">
@@ -39,7 +39,7 @@ export function ArticleCard({ article }: { article: ArticleSummary }) {
             <span>
               {getCategoryLabel(article.category)}　{formatPublishedDate(article.publishedAt)}
             </span>
-            <em>{sourceLabel}</em>
+            <em className={`article-source-label article-source-label--${article.source.label}`}>{sourceLabel}</em>
           </small>
         </span>
       </Link>

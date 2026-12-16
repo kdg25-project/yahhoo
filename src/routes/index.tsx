@@ -69,9 +69,9 @@ function HomePage() {
                 {featured.mountain?.name ??
                   categories.find((category) => category.id === featured.category)?.label}
                 <time dateTime={featured.publishedAt}>{formatPublishedDate(featured.publishedAt)}</time>
-                <em>
+                <em className={`article-source-label article-source-label--${featured.source.label}`}>
                   {featured.source.label === 'official'
-                    ? '公式'
+                    ? '公式情報'
                     : featured.source.label === 'experience'
                       ? '体験談'
                       : '編集部'}

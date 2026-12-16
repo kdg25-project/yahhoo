@@ -1,13 +1,13 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { ArticleImage } from '../illustrations/ArticleImage'
 import { useBookmarks } from '../lib/bookmarks'
 import { getCategoryLabel } from '../lib/categories'
-import { useReaction } from '../reader/reactions'
 import type { Article, ArticleSummary } from '../server/article-schema'
 import type { WeatherForecast } from '../server/weather'
-import { markdownBlocks, markdownInlineParts } from './markdown'
+import { extractSummitNote, markdownBlocks, markdownInlineParts, type MarkdownBlock } from './markdown'
+import { SummitEcho } from './SummitEcho'
 
 type ApiError = { error?: { message?: string } }
 type DetailResponse = { article: Article }
@@ -96,26 +96,24 @@ function LoadedDetail({
   saved: boolean
   onSave: () => void
 }) {
-  const reaction = useReaction(article.id)
+  const [usesIllustration, setUsesIllustration] = useState(article.thumbnail === '/images/article-placeholder.png')
   const hasWeatherCoordinates =
     article.mountain?.latitude !== undefined && article.mountain.longitude !== undefined
-  const credit =
-    article.thumbnail === '/images/article-placeholder.png'
-      ? 'イラスト：やっほー！編集部'
-      : `写真：${article.photoCredit}`
+  const { note: summitNote, content: articleBlocks } = extractSummitNote(markdownBlocks(article.body))
+  const credit = usesIllustration ? 'イラスト：やっほー！編集部' : `写真：${article.photoCredit}`
 
   return (
     <article className="article-detail">
       <div className="detail-hero">
-        <ArticleImage article={article} className="detail-hero-image" />
-        <BackToList className="detail-hero-back">‹ 一覧へ</BackToList>
+        <ArticleImage article={article} className="detail-hero-image" onIllustrationChange={setUsesIllustration} />
+        <BackToList className="detail-hero-back" listLabel="‹ 一覧へ" mapLabel="‹ 地図へ" />
       </div>
       <div className="detail-content">
         <button type="button" className="detail-save" aria-pressed={saved} onClick={onSave}>
           <BookmarkIcon />
           {saved ? '保存済み' : '保存'}
         </button>
-        <small className="detail-credit">{credit}</small>
+        <small className="detail-credit" aria-label="画像クレジット">{credit}</small>
         <Link
           to="/categories/$categoryId"
           params={{ categoryId: article.category }}
@@ -125,8 +123,8 @@ function LoadedDetail({
           {getCategoryLabel(article.category)}
         </Link>
         <h1>{article.title}</h1>
-        <p className="detail-source">
-          <span>{sourceLabels[article.source.label]}</span>
+        <p className={`detail-source detail-source--${article.source.label}`}>
+          <span className="detail-source__label">{sourceLabels[article.source.label]}</span>
           {article.source.url ? (
             <a href={article.source.url} target="_blank" rel="noreferrer">
               情報元を開く
@@ -146,7 +144,7 @@ function LoadedDetail({
           <p className="detail-satire">このページは創作・風刺として公開されています。</p>
         ) : null}
         {article.mountain || article.difficulty || article.bestSeason ? <Facts article={article} /> : null}
-        <MarkdownBody body={article.body} />
+        <MarkdownBody blocks={articleBlocks} />
         {hasWeatherCoordinates ? (
           <WeatherPanel state={weatherState} articleId={article.id} onRetry={onWeatherRetry} />
         ) : null}
@@ -158,14 +156,7 @@ function LoadedDetail({
           </ul>
         ) : null}
         <RelatedArticles article={article} />
-        <button
-          type="button"
-          className="detail-yahhoo"
-          aria-pressed={reaction.active}
-          onClick={reaction.toggle}
-        >
-          {reaction.active ? 'やっほー！を送った' : 'やっほー！'}
-        </button>
+        <SummitEcho article={article} note={summitNote} />
       </div>
     </article>
   )
@@ -302,10 +293,10 @@ function RelatedArticles({ article }: { article: Article }) {
   )
 }
 
-function MarkdownBody({ body }: { body: string }) {
+function MarkdownBody({ blocks }: { blocks: readonly MarkdownBlock[] }) {
   return (
     <section className="detail-body">
-      {markdownBlocks(body).map((block, index) => {
+      {blocks.map((block, index) => {
         switch (block.type) {
           case 'heading2':
             return <h2 key={index}>{block.value}</h2>
@@ -320,8 +311,7 @@ function MarkdownBody({ body }: { body: string }) {
             )
           case 'quote':
             return (
-              <aside key={index} className="detail-note">
-                <h2>山頂からひとこと</h2>
+              <aside key={index} className="detail-quote">
                 <p>{block.value.replace(/^山頂からひとこと\s*/, '')}</p>
               </aside>
             )
@@ -365,11 +355,22 @@ function ErrorDetail({ message, onRetry }: { message: string; onRetry: () => voi
       <button type="button" className="detail-retry" onClick={onRetry}>
         もう一度試す
       </button>
-      <BackToList className="detail-back">記事一覧へ</BackToList>
+      <BackToList className="detail-back" listLabel="記事一覧へ" mapLabel="地図へ" />
     </section>
   )
 }
-function BackToList({ className, children }: { className: string; children: React.ReactNode }) {
+function BackToList({
+  className,
+  listLabel,
+  mapLabel,
+}: {
+  className: string
+  listLabel: string
+  mapLabel: string
+}) {
+  const search = useRouterState({ select: (state) => state.location.search })
+  const mapView = (search as { view?: unknown }).view === 'map'
+
   return (
     <Link
       to="/articles"
@@ -378,10 +379,11 @@ function BackToList({ className, children }: { className: string; children: Reac
         q: typeof previous.q === 'string' ? previous.q : undefined,
         category: typeof previous.category === 'string' ? previous.category : undefined,
         official: previous.official ? true : undefined,
+        view: previous.view === 'map' ? 'map' : undefined,
       })}
       className={className}
     >
-      {children}
+      {mapView ? mapLabel : listLabel}
     </Link>
   )
 }
